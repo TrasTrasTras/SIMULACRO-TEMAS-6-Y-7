@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulacro Examen Civil: Familia - BY FRAN</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a1a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 850px;
+            width: 100%;
+            background: #fff;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        h1 { color: #004a87; text-align: center; border-bottom: 2px solid #004a87; padding-bottom: 10px; font-size: 1.8em; }
+        .intro-box { background: #e7f3ff; padding: 20px; border-radius: 10px; margin-bottom: 20px; border-left: 5px solid #004a87; }
+        .question-box { margin-bottom: 25px; }
+        .question-text { font-size: 1.4em; font-weight: bold; margin-bottom: 20px; color: #1a2a3a; }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        .option {
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            font-size: 1.15em;
+        }
+        .option:hover:not(.disabled) { background: #f8f9fa; border-color: #004a87; }
+        .option.correct { background: #d4edda; border-color: #28a745; color: #155724; font-weight: bold; border-width: 3px; }
+        .option.incorrect { background: #f8d7da; border-color: #dc3545; color: #721c24; border-width: 3px; }
+        .option.disabled { cursor: not-allowed; }
+        .justification { display: none; margin-top: 20px; padding: 15px; background: #fff3cd; border-radius: 8px; border: 1px solid #ffeeba; font-size: 1.1em; line-height: 1.5; }
+        .justification strong { color: #856404; }
+        .controls { margin-top: 30px; display: flex; justify-content: center; }
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 1em; transition: 0.3s; }
+        .btn-start { background: #004a87; color: #fff; width: 100%; font-size: 1.2em; }
+        .btn-next { background: #004a87; color: #fff; display: none; }
+        #results-screen { display: none; text-align: center; }
+        .score-big { font-size: 3.5em; font-weight: bold; color: #004a87; margin: 20px 0; }
+        .watermark { margin-top: 40px; font-weight: bold; color: #444; text-align: center; font-size: 1.2em; }
+        #timer { font-weight: bold; color: #dc3545; font-size: 1.2em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>SIMULACRO EXAMEN CIVIL: FAMILIA</h1>
+    
+    <div id="start-screen">
+        <div class="intro-box">
+            <h3>Instrucciones del Simulacro:</h3>
+            <ul>
+                <li><strong>Selección:</strong> Hemos seleccionado 20 preguntas (10 del Tema 6 y 10 del Tema 7).</li>
+                <li><strong>Puntuación:</strong> Cada acierto suma <strong>+0.5</strong>. Cada fallo resta <strong>-0.25</strong>.</li>
+                <li><strong>Dinámica:</strong> Preguntas y respuestas aleatorias.</li>
+            </ul>
+            <p>Al finalizar podrás ver tu nota, tiempo y realizar un repaso de fallos inteligente.</p>
+        </div>
+        <button class="btn btn-start" onclick="initSimulation()">INICIAR SIMULACRO</button>
+    </div>
+
+    <div id="quiz-screen" style="display:none;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+            <span id="counter" style="font-weight: bold;"></span>
+            <span id="timer">Tiempo: 00:00</span>
+        </div>
+        <div id="question-container"></div>
+        <div class="controls">
+            <button id="next-btn" class="btn btn-next" onclick="handleNext()">Siguiente Pregunta</button>
+        </div>
+    </div>
+
+    <div id="results-screen">
+        <h2>Resultados del Simulacro</h2>
+        <div class="score-big" id="final-grade">0.00</div>
+        <p id="stats-text" style="font-size: 1.2em;"></p>
+        <p id="time-spent" style="color: #666;"></p>
+        <div style="display:flex; flex-direction:column; gap:10px; margin-top:20px; align-items: center;">
+            <button class="btn" style="background:#ffc107; width: 280px;" id="btn-review" onclick="reviewMisses()">Repasar los Fallos</button>
+            <button class="btn" style="background:#28a745; color:white; width: 280px;" onclick="initSimulation(true)">Nuevo Simulacro (Preguntas no utilizadas)</button>
+        </div>
+    </div>
+
+    <div class="watermark">BY FRAN 🙈🙉🙊 AÑO 2026</div>
+</div>
+
+<script>
+const allQuestions = [
+    // TEMA 6: SEPARACIÓN
+    { id: 1, theme: 6, q: "¿Cuál es la diferencia fundamental entre la separación y el divorcio respecto al vínculo matrimonial?", options: ["En la separación el vínculo matrimonial persiste; en el divorcio se extingue.", "En la separación el vínculo se anula con efectos retroactivos desde el origen.", "No existe diferencia legal; el vínculo muere en ambas situaciones por igual."], correct: 0, just: "<strong>Correcta:</strong> Según el Art. 83 CC, la separación solo suspende la vida común, manteniendo el vínculo jurídico. <strong>Erróneas:</strong> La nulidad es la que tiene efectos retroactivos (ex tunc). El divorcio es la única vía de disolución vincular por voluntad de los cónyuges." },
+    { id: 2, theme: 6, q: "¿Qué define técnicamente a la separación de hecho?", options: ["El cese de la convivencia por decisión de los cónyuges sin intervención de autoridad formal.", "La suspensión de la vida común decretada por un Letrado de la Administración de Justicia.", "El acuerdo de no convivencia firmado obligatoriamente ante Notario."], correct: 0, just: "<strong>Correcta:</strong> Es una situación fáctica basada en el libre desarrollo de la personalidad fuera del juzgado. <strong>Erróneas:</strong> Si interviene un LAJ o un Notario, hablamos de separación judicial o legal (Art. 82 CC), no de hecho." },
+    { id: 3, theme: 6, q: "¿Qué cambio supuso la Ley 15/2005 respecto al sistema causalista de separación?", options: ["Se eliminó la necesidad de alegar causas específicas (infidelidad, abandono, etc.).", "Se impuso la obligación de alegar al menos dos causas graves para obtener la sentencia.", "Se mantuvo el sistema de causas pero se redujo la prueba testifical necesaria."], correct: 0, just: "<strong>Correcta:</strong> La ley de 2005 permite la separación 'ad nutum', solo por voluntad. <strong>Erróneas:</strong> La obligación de alegar causas es el sistema anterior a 2005 que fue derogado para evitar 'desvelar miserias personales'." },
+    { id: 4, theme: 6, q: "¿En qué supuesto la separación debe ser obligatoriamente judicial tras la reforma de 2021?", options: ["Cuando existan hijos menores no emancipados o con medidas de apoyo judiciales.", "Siempre que el matrimonio sea civil y no religioso, para garantizar la tutela estatal.", "Únicamente si la separación es solicitada por iniciativa de uno solo de los cónyuges."], correct: 0, just: "<strong>Correcta:</strong> El Art. 81 CC impone la vía judicial para proteger los intereses de menores y discapacitados. <strong>Erróneas:</strong> La forma del matrimonio no influye en la vía procesal. La separación unilateral también puede ser no judicial si no hay hijos vulnerables." },
+    { id: 5, theme: 6, q: "¿Qué documento debe acompañar siempre a la demanda de separación por mutuo acuerdo?", options: ["Una propuesta de Convenio Regulador redactada conforme al Art. 90 CC.", "Un certificado de fe de vida y estado de los testigos del matrimonio.", "Un inventario de bienes privativos firmado por ambos letrados."], correct: 0, just: "<strong>Correcta:</strong> El convenio es esencial para que el Juez o LAJ homologue las medidas de la crisis. <strong>Erróneas:</strong> Los testigos no son necesarios en el proceso de mutuo acuerdo. El inventario de privativos no es un requisito de procedibilidad legal." },
+    { id: 6, theme: 6, q: "¿En qué año se transformarán los juzgados de familia en Secciones de Familia de los Tribunales de Instancia?", options: ["2025", "2024", "2027"], correct: 0, just: "<strong>Correcta:</strong> La LO 1/2025 establece el 31 de diciembre de 2025 como fecha de transformación. <strong>Erróneas:</strong> 2024 es anterior a la propia ley. 2027 no se corresponde con el calendario de implantación de la reforma judicial." },
+    { id: 7, theme: 6, q: "¿Cuándo decae el plazo de tres meses para solicitar la separación unilateral?", options: ["Cuando se acredite riesgo para la vida, integridad o libertad sexual del demandante o hijos.", "Si los cónyuges pactan por escrito reducir el periodo de espera a un mes.", "En matrimonios celebrados en el extranjero donde no rija la ley española."], correct: 0, just: "<strong>Correcta:</strong> El Art. 81.2 CC protege la integridad física y moral eliminando la espera en situaciones de riesgo. <strong>Erróneas:</strong> El plazo es una norma de orden público, no se puede pactar su reducción. La ley española rige la separación si se tramita en España." },
+    { id: 8, theme: 6, q: "Según la LO 1/2025, es requisito de procedibilidad para la demanda de separación:", options: ["Acreditar el intento de actividad negociadora previa (MASC) o su imposibilidad.", "Haber convivido al menos seis meses de forma efectiva antes de la crisis.", "Presentar un certificado de buena conducta expedido por el Ministerio de Justicia."], correct: 0, just: "<strong>Correcta:</strong> La nueva ley busca reducir la litigiosidad obligando a intentar acuerdos extrajudiciales. <strong>Erróneas:</strong> No existe requisito de convivencia mínima de 6 meses (son 3 meses de boda). El certificado de conducta no es parte del proceso civil de familia." },
+    { id: 9, theme: 6, q: "¿Qué significa que la acción de separación sea 'personalísima'?", options: ["Que se extingue por la muerte de cualquiera de los cónyuges y no pasa a los herederos.", "Que debe ser presentada exclusivamente por el marido en representación de la mujer.", "Que el Ministerio Fiscal no puede intervenir aunque existan hijos menores de edad."], correct: 0, just: "<strong>Correcta:</strong> Al fallecer un titular, la acción muere con él; no es un derecho transmisible mortis causa. <strong>Erróneas:</strong> El marido no representa a la mujer por principio de igualdad. El Fiscal interviene obligatoriamente si hay menores por orden público." },
+    { id: 10, theme: 6, q: "Respecto a la discapacidad, la jurisprudencia del Tribunal Constitucional señala que:", options: ["El curador puede ejercitar la acción de separación para proteger la tutela judicial del tutelado.", "La acción de separación está prohibida para personas con discapacidad cognitiva grave.", "Solo el Juez de oficio puede separar a un discapacitado si ve que su cónyuge abusa de él."], correct: 0, just: "<strong>Correcta:</strong> La STC 311/2000 garantiza el acceso a la justicia de los vulnerables a través de sus representantes. <strong>Erróneas:</strong> La prohibición vulneraría el Art. 24 CE. El proceso civil es a instancia de parte, no de oficio absoluto por el Juez." },
+    { id: 11, theme: 6, q: "¿Cuál es el efecto principal de la reconciliación de los cónyuges (Art. 84 CC)?", options: ["Pone término al procedimiento de separación y deja sin efecto lo resuelto en él.", "Mantiene la separación legal pero permite que los cónyuges vivan bajo el mismo techo.", "Obliga a los cónyuges a otorgar nuevas capitulaciones matrimoniales de forma inmediata."], correct: 0, just: "<strong>Correcta:</strong> La reconciliación restaura el estado anterior a la crisis y detiene los pleitos. <strong>Erróneas:</strong> No se puede estar separado y reconciliado a la vez legalmente. Las capitulaciones son voluntarias, no una obligación legal por reconciliarse." },
+    { id: 12, theme: 6, q: "¿Qué requisito es necesario para la eficacia de la reconciliación frente a terceros?", options: ["Su inscripción en el Registro Civil correspondiente.", "Su publicación en dos diarios de tirada nacional durante tres días.", "Un acta notarial firmada por tres testigos que no sean familiares de la pareja."], correct: 0, just: "<strong>Correcta:</strong> Solo el Registro Civil otorga publicidad erga omnes a los cambios en el estado civil. <strong>Erróneas:</strong> La publicidad en diarios o los testigos no tienen relevancia para la eficacia registral frente a acreedores o terceros." },
+    { id: 13, theme: 6, q: "¿Qué sucede con la potestad doméstica tras una sentencia de separación?", options: ["Cesa la posibilidad de vincular los bienes del otro cónyuge para necesidades ordinarias.", "Se mantiene vigente para asegurar que el otro cónyuge pague todas las deudas personales.", "Pasa a ser ejercida exclusivamente por el cónyuge que ostente la custodia de los hijos."], correct: 0, just: "<strong>Correcta:</strong> El Art. 83 CC rompe la solidaridad en los gastos diarios al suspenderse la vida común. <strong>Erróneas:</strong> Mantener la vinculación de bienes sería contrario al cese de la vida común. La potestad doméstica no depende de la custodia." },
+    { id: 14, theme: 6, q: "¿Cómo afecta la separación judicial a los derechos sucesorios (Art. 945 CC)?", options: ["Priva al cónyuge de sus derechos legitimarios y del llamamiento en la sucesión intestada.", "No afecta a la herencia a menos que haya una cláusula de desheredación expresa.", "Solo se pierden los derechos si la separación dura más de cinco años ininterrumpidos."], correct: 0, just: "<strong>Correcta:</strong> La ley excluye automáticamente al separado legalmente de la herencia del consorte. <strong>Erróneas:</strong> La separación legal es causa legal de exclusión, no requiere testamento. El plazo de cinco años no existe para este efecto sucesorio." },
+    { id: 15, theme: 6, q: "La separación de hecho disuelve la sociedad de gananciales si dura más de:", options: ["Un año por acuerdo mutuo o abandono del hogar (Art. 1393.3).", "Seis meses, siempre que se haya notificado fehacientemente al otro.", "Dos años, siempre que existan hijos menores de edad conviviendo con uno."], correct: 0, just: "<strong>Correcta:</strong> El Código Civil establece el año como plazo para solicitar la disolución judicial del régimen. <strong>Erróneas:</strong> Seis meses es un plazo insuficiente. El plazo de un año es general y no depende de si hay hijos o no." },
+    { id: 16, theme: 6, q: "Sobre los pactos en la separación de hecho convencional, la doctrina actual sostiene que:", options: ["Son plenamente lícitos siempre que no atenten contra la igualdad o el interés de los hijos.", "Son nulos de pleno derecho por ser contrarios al deber de convivencia matrimonial.", "Solo son válidos si se firman en presencia del Ministerio Fiscal y un Notario."], correct: 0, just: "<strong>Correcta:</strong> Se reconoce la autonomía de la voluntad basándose en el libre desarrollo de la personalidad. <strong>Erróneas:</strong> La tesis de la nulidad por 'causa ilícita' está superada. El Fiscal no interviene en la firma de pactos privados." },
+
+    // TEMA 7: DIVORCIO
+    { id: 17, theme: 7, q: "¿Cuáles son las causas legales de disolución del matrimonio según el Art. 85 CC?", options: ["Muerte, declaración de fallecimiento y divorcio.", "Nulidad, separación legal y divorcio vincular.", "Abandono injustificado, infidelidad y muerte física."], correct: 0, just: "<strong>Correcta:</strong> Son las tres únicas vías de extinción definitiva del vínculo. <strong>Erróneas:</strong> La separación no disuelve. El abandono y la infidelidad eran causas de divorcio, no la disolución en sí misma." },
+    { id: 18, theme: 7, q: "A diferencia de la nulidad, la disolución del matrimonio produce efectos:", options: ["Ex nunc (desde que ocurre el evento hacia el futuro).", "Ex tunc (con carácter retroactivo desde el día de la boda).", "Solo en el ámbito patrimonial, manteniendo intacto el estado civil."], correct: 0, just: "<strong>Correcta:</strong> La disolución asume que el matrimonio fue válido hasta que ocurrió la causa. <strong>Erróneas:</strong> El efecto retroactivo (borrar el pasado) es exclusivo de la nulidad. La disolución cambia el estado civil a 'divorciado'." },
+    { id: 19, theme: 7, q: "¿Qué plazo debe esperar el viudo o viuda para volver a casarse tras la ley de 1981?", options: ["Ninguno; recupera la libertad matrimonial de forma inmediata.", "301 días para asegurar que no existe un embarazo del marido premuerto.", "Un año de luto oficial como requisito de respeto a la memoria del fallecido."], correct: 0, just: "<strong>Correcta:</strong> Se derogó el plazo de espera para garantizar la igualdad de sexos. <strong>Erróneas:</strong> El plazo de 301 días era la norma antigua (Art. 45.2) hoy borrada. El 'luto oficial' no es un concepto de derecho civil matrimonial." },
+    { id: 20, theme: 7, q: "¿Cuál es el fundamento estructural de la disolución por muerte?", options: ["La extinción de la personalidad civil de uno de los miembros (Art. 32).", "La voluntad presunta de los cónyuges de no estar unidos en la otra vida.", "La necesidad de liquidar el patrimonio para pagar las deudas del fallecido."], correct: 0, just: "<strong>Correcta:</strong> El matrimonio es cosa de dos; si uno muere, desaparece el sujeto de la relación jurídica. <strong>Erróneas:</strong> La ley no regula aspectos espirituales ni utiliza la liquidación de deudas como causa de disolución vincular." },
+    { id: 21, theme: 7, q: "La declaración de fallecimiento genera una presunción de muerte de tipo:", options: ["Iuris tantum (admite prueba en contrario o reaparición).", "Iure et de iure (verdad absoluta que no puede ser discutida).", "Provisional durante un máximo de diez años, tras los cuales es definitiva."], correct: 0, just: "<strong>Correcta:</strong> Se da por muerto al ausente para dar seguridad al tráfico, pero se admite su vuelta. <strong>Erróneas:</strong> No es una verdad absoluta, pues la reaparición es posible. El plazo de 10 años no la hace 'más definitiva' en el vínculo." },
+    { id: 22, theme: 7, q: "Si el declarado fallecido reaparece, ¿qué ocurre con su matrimonio anterior?", options: ["No renace; la disolución producida es definitiva e irreversible.", "El matrimonio revive automáticamente recuperando todos sus efectos civiles.", "El segundo matrimonio del cónyuge presente se anula por bigamia."], correct: 0, just: "<strong>Correcta:</strong> El Art. 85 disolvió el vínculo; para ser cónyuges de nuevo deben casarse otra vez. <strong>Erróneas:</strong> El vínculo no renace 'por arte de magia'. No hay bigamia porque el primer matrimonio estaba legalmente muerto." },
+    { id: 23, theme: 7, q: "¿Qué establece el Art. 32.2 de la Constitución de 1978 sobre el divorcio?", options: ["Remite a la ley ordinaria la regulación de las causas de disolución.", "Prohíbe el divorcio vincular por ser contrario a la aconfesionalidad del Estado.", "Lo establece como un derecho fundamental que no puede ser limitado por ley."], correct: 0, just: "<strong>Correcta:</strong> La CE delega en el legislador la creación de la ley de divorcio. <strong>Erróneas:</strong> La CE no lo prohíbe ni lo eleva a derecho fundamental (es un derecho de configuración legal)." },
+    { id: 24, theme: 7, q: "¿Cuál es la característica principal del divorcio tras la Ley 15/2005?", options: ["La supresión radical de las causas de divorcio (sistema no causalista).", "La obligación de estar separado legalmente un año antes de divorciarse.", "La imposibilidad de divorciarse si existen hijos menores de diez años."], correct: 0, just: "<strong>Correcta:</strong> Se eliminó la obligación de 'buscar culpables'; basta con no querer seguir casado. <strong>Erróneas:</strong> El divorcio ya no requiere separación previa obligatoria. Los hijos no impiden el divorcio nunca." },
+    { id: 25, theme: 7, q: "¿Qué implica que el divorcio tenga carácter 'constitutivo' en España?", options: ["Que solo nace legalmente con la sentencia, decreto o escritura pública.", "Que los cónyuges pueden constituirse como divorciados por su propia palabra.", "Que sus efectos se retrotraen siempre a la fecha de la celebración de la boda."], correct: 0, just: "<strong>Correcta:</strong> Se necesita un acto formal de autoridad para crear la nueva situación de 'divorciado'. <strong>Erróneas:</strong> El divorcio 'de palabra' no existe. Los efectos retroactivos son de la nulidad, no del divorcio." },
+    { id: 26, theme: 7, q: "¿Tienen los funcionarios consulares competencia para autorizar divorcios?", options: ["No; tienen prohibido expresamente autorizar escrituras públicas de divorcio.", "Sí, siempre que el matrimonio se haya celebrado en el extranjero.", "Solo si el divorcio es por mutuo acuerdo y no existen bienes gananciales."], correct: 0, just: "<strong>Correcta:</strong> El Art. 87 CC excluye específicamente a los cónsules de esta función notarial familiar. <strong>Erróneas:</strong> No pueden intervenir en divorcios bajo ningún concepto, sea cual sea el lugar de boda o acuerdo." },
+    { id: 27, theme: 7, q: "La acción de divorcio se extingue por:", options: ["La muerte de cualquiera de los cónyuges o por la reconciliación expresa.", "No haberla ejercitado en el plazo de cinco años desde el cese de convivencia.", "La declaración de insolvencia de cualquiera de los dos miembros de la pareja."], correct: 0, just: "<strong>Correcta:</strong> Como acción personalísima, desaparece si el titular muere o si ambos se perdonan expresamente. <strong>Erróneas:</strong> El divorcio es imprescriptible mientras dure el matrimonio. La insolvencia no afecta al estado civil." },
+    { id: 28, theme: 7, q: "Según la STS 767/2024, una persona con discapacidad cognitiva grave:", options: ["Puede interponer el divorcio por sí misma si manifiesta una voluntad clara y persistente.", "Tiene prohibido divorciarse al carecer de capacidad para prestar consentimiento matrimonial.", "Solo puede divorciarse si su curador y el Ministerio Fiscal firman la demanda conjuntamente."], correct: 0, just: "<strong>Correcta:</strong> El Tribunal Supremo prima la autonomía y libertad personal sobre la sustitución legal. <strong>Erróneas:</strong> La discapacidad no anula el derecho al divorcio. El curador no sustituye la voluntad si esta puede expresarse." },
+    { id: 29, theme: 7, q: "¿A través de qué cauce procesal se sustancian las demandas de divorcio?", options: ["Los trámites del Juicio Verbal con especialidades.", "Los trámites del Juicio Ordinario por la cuantía del ajuar.", "Un proceso de Jurisdicción Voluntaria sin necesidad de abogados."], correct: 0, just: "<strong>Correcta:</strong> La LEC asigna el juicio verbal para mayor agilidad en crisis familiares. <strong>Erróneas:</strong> El juicio ordinario es para otras materias. La postulación con abogado y procurador es obligatoria." },
+    { id: 30, theme: 7, q: "¿Cuándo el LAJ debe pasar el convenio al Juez para su aprobación?", options: ["Si considera que el acuerdo es dañoso para un cónyuge o para hijos mayores.", "Siempre que existan deudas hipotecarias superiores a cincuenta mil euros.", "En el momento en que los cónyuges decidan utilizar un solo abogado común."], correct: 0, just: "<strong>Correcta:</strong> El LAJ tiene un control de legalidad y debe derivar al Juez si ve perjuicio grave. <strong>Erróneas:</strong> La cuantía de la hipoteca no influye. El abogado común es precisamente la norma en mutuo acuerdo." },
+    { id: 31, theme: 7, q: "¿A partir de qué momento el divorcio perjudica a terceros de buena fe?", options: ["A partir de su inscripción en el Registro Civil correspondiente.", "Desde el día en que se firma el convenio regulador en el despacho del abogado.", "Desde que se dicta la sentencia, aunque no haya sido aún notificada."], correct: 0, just: "<strong>Correcta:</strong> El Registro Civil es la garantía de publicidad frente al mundo exterior. <strong>Erróneas:</strong> El convenio privado no afecta a terceros. La sentencia solo vincula a las partes antes de registrarse." },
+    { id: 32, theme: 7, q: "Sobre la relación con los hijos, el divorcio se considera:", options: ["Intrascendente; los padres mantienen todas sus obligaciones (Art. 92.1).", "Causa de extinción de la patria potestad del progenitor no conviviente.", "Motivo para que los hijos pasen a estar bajo tutela pública obligatoria."], correct: 0, just: "<strong>Correcta:</strong> La crisis de pareja no rompe los deberes paterno-filiales. <strong>Erróneas:</strong> La patria potestad se mantiene. La tutela pública es solo para casos de desamparo grave." },
+    { id: 33, theme: 7, q: "Para inscribir una vivienda adjudicada en el Registro de la Propiedad tras el divorcio:", options: ["Es obligatorio haber anotado previamente el divorcio en el Registro Civil.", "Basta con presentar la sentencia judicial junto al recibo del IBI actualizado.", "Se requiere un certificado de convivencia del Ayuntamiento de Xàbia."], correct: 0, just: "<strong>Correcta:</strong> El Art. 1333 CC exige tracto sucesivo registral entre el Civil y la Propiedad. <strong>Erróneas:</strong> El IBI o el padrón no habilitan la inscripción de cambios de titularidad dominical." },
+    { id: 34, theme: 7, q: "¿Qué valor legal tiene la reconciliación posterior al divorcio (Art. 88.2)?", options: ["No produce efectos legales; deben contraer un nuevo matrimonio entre sí.", "Rehabilita inmediatamente el matrimonio anterior como si nunca se hubieran divorciado.", "Permite recuperar la pensión de viudedad pero no los derechos legitimarios."], correct: 0, just: "<strong>Correcta:</strong> Una vez disuelto el vínculo, este no renace. Son extraños ante la ley. <strong>Erróneas:</strong> El vínculo murió con la sentencia firme. Sin nueva boda no hay efectos matrimoniales." }
+];
+
+let currentSelection = [];
+let currentIndex = 0;
+let hits = 0;
+let misses = 0;
+let startTime;
+let timerInterval;
+let usedQuestionIds = new Set();
+let modeReview = false;
+let missedQuestions = [];
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+}
+
+function initSimulation(isNew = false) {
+    document.getElementById('start-screen').style.display = 'none';
+    document.getElementById('results-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    
+    hits = 0; misses = 0; currentIndex = 0; modeReview = false;
+    
+    let t6 = allQuestions.filter(q => q.theme === 6);
+    let t7 = allQuestions.filter(q => q.theme === 7);
+    
+    if (isNew) {
+        t6.sort((a,b) => usedQuestionIds.has(a.id) - usedQuestionIds.has(b.id));
+        t7.sort((a,b) => usedQuestionIds.has(a.id) - usedQuestionIds.has(b.id));
+        usedQuestionIds.clear(); // Limpiamos para el nuevo ciclo si se desea
+    } else {
+        shuffle(t6); shuffle(t7);
+    }
+    
+    currentSelection = [...t6.slice(0, 10), ...t7.slice(0, 10)];
+    currentSelection.forEach(q => usedQuestionIds.add(q.id));
+    shuffle(currentSelection);
+    
+    startTimer();
+    showQuestion();
+}
+
+function reviewMisses() {
+    if (missedQuestions.length === 0) return;
+    document.getElementById('results-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display = 'block';
+    currentSelection = [...missedQuestions];
+    currentIndex = 0; hits = 0; misses = 0; modeReview = true;
+    showQuestion();
+}
+
+function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+        let diff = Math.floor((Date.now() - startTime) / 1000);
+        let m = Math.floor(diff / 60).toString().padStart(2, '0');
+        let s = (diff % 60).toString().padStart(2, '0');
+        document.getElementById('timer').innerText = `Tiempo: ${m}:${s}`;
+    }, 1000);
+}
+
+function showQuestion() {
+    const qData = currentSelection[currentIndex];
+    const container = document.getElementById('question-container');
+    document.getElementById('counter').innerText = `Pregunta ${currentIndex + 1} de ${currentSelection.length}`;
+    document.getElementById('next-btn').style.display = 'none';
+    
+    let opts = qData.options.map((t, i) => ({ text: t, index: i }));
+    shuffle(opts);
+    
+    container.innerHTML = `
+        <div class="question-text">${qData.q}</div>
+        <div class="options">
+            ${opts.map(o => `
+                <div class="option" onclick="checkAnswer(this, ${o.index}, ${qData.correct})">
+                    ${o.text}
+                </div>
+            `).join('')}
+        </div>
+        <div class="justification" id="just-box">
+            <p>${qData.just}</p>
+        </div>
+    `;
+}
+
+function checkAnswer(elem, selected, correct) {
+    const options = document.querySelectorAll('.option');
+    options.forEach(o => o.classList.add('disabled'));
+    
+    const currentQ = currentSelection[currentIndex];
+
+    if (selected === correct) {
+        elem.classList.add('correct');
+        hits++;
+        // Si estamos en repaso, quitamos de la lista de fallos para que no se repita
+        if (modeReview) {
+            missedQuestions = missedQuestions.filter(q => q.id !== currentQ.id);
+        }
+    } else {
+        elem.classList.add('incorrect');
+        options.forEach(o => {
+            if (o.innerText.trim() === currentQ.options[correct].trim()) {
+                o.classList.add('correct');
+            }
+        });
+        misses++;
+        // Añadir a fallos si no estamos ya en repaso y no está ya en la lista
+        if (!modeReview && !missedQuestions.find(q => q.id === currentQ.id)) {
+            missedQuestions.push(currentQ);
+        }
+    }
+    
+    document.getElementById('just-box').style.display = 'block';
+    document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function handleNext() {
+    currentIndex++;
+    if (currentIndex < currentSelection.length) {
+        showQuestion();
+    } else {
+        finishSimulation();
+    }
+}
+
+function finishSimulation() {
+    clearInterval(timerInterval);
+    document.getElementById('quiz-screen').style.display = 'none';
+    document.getElementById('results-screen').style.display = 'block';
+    
+    let grade = (hits * 0.5) - (misses * 0.25);
+    if (grade < 0) grade = 0;
+    
+    document.getElementById('final-grade').innerText = grade.toFixed(2);
+    document.getElementById('stats-text').innerHTML = `Aciertos: <strong>${hits}</strong> | Fallos: <strong>${misses}</strong>`;
+    document.getElementById('time-spent').innerText = document.getElementById('timer').innerText;
+    
+    document.getElementById('btn-review').style.display = (missedQuestions.length > 0) ? 'block' : 'none';
+}
+</script>
+
+</body>
+</html>
